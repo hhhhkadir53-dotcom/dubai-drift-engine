@@ -1,0 +1,42 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o vk-phase1.zip
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake libvulkan-dev libglfw3-dev glslc spirv-tools \
+            mesa-vulkan-drivers vulkan-validationlayers xvfb
+      - name: Compile and validate shaders
+        working-directory: vk-phase1
+        run: |
+          mkdir -p shaders-out/shaders
+          for f in shaders/*.vert shaders/*.frag; do
+            out=shaders-out/shaders/$(basename $f).spv
+            glslc --target-env=vulkan1.1 $f -o $out
+            spirv-val --target-env vulkan1.1 $out
+          done
+      - name: Desktop build and validation test
+        working-directory: vk-phase1
+        run: |
+          cmake -S . -B build
+          cmake --build build -j
+          cd shaders-out && xvfb-run -a ../build/triangle --frames 120 --require-validation
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Build APK
+        working-directory: vk-phase1
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp -r shaders-out/shaders android/app/src/main/assets/
+          gradle -p android assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase1-apk
+          path: vk-phase1/android/app/build/outputs/apk/debug/app-debug.apk
