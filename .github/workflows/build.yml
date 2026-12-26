@@ -20,6 +20,13 @@ jobs:
             glslc --target-env=vulkan1.1 $f -o $out
             spirv-val --target-env vulkan1.1 $out
           done
+      - name: Arrange model files
+        run: |
+          test -f sedan.glb || { echo "Upload sedan.glb to the repository root"; exit 1; }
+          test -f colormap.png || { echo "Upload colormap.png to the repository root"; exit 1; }
+          mkdir -p vk-phase1/shaders-out/models/Textures
+          cp sedan.glb vk-phase1/shaders-out/models/
+          cp colormap.png vk-phase1/shaders-out/models/Textures/
       - name: Desktop build and validation test
         working-directory: vk-phase1
         run: |
@@ -34,9 +41,9 @@ jobs:
         working-directory: vk-phase1
         run: |
           mkdir -p android/app/src/main/assets
-          cp -r shaders-out/shaders android/app/src/main/assets/
+          cp -r shaders-out/shaders shaders-out/models android/app/src/main/assets/
           gradle -p android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: phase1-apk
+          name: phase2-apk
           path: vk-phase1/android/app/build/outputs/apk/debug/app-debug.apk
