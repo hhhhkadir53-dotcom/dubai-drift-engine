@@ -22,11 +22,9 @@ jobs:
           done
       - name: Arrange model files
         run: |
-          test -f sedan.glb || { echo "Upload sedan.glb to the repository root"; exit 1; }
-          test -f colormap.png || { echo "Upload colormap.png to the repository root"; exit 1; }
-          mkdir -p vk-phase1/shaders-out/models/Textures
-          cp sedan.glb vk-phase1/shaders-out/models/
-          cp colormap.png vk-phase1/shaders-out/models/Textures/
+          test -f lambo_lp670.glb || { echo "Upload lambo_lp670.glb to the repository root. Files found:"; ls -l; exit 1; }
+          mkdir -p vk-phase1/shaders-out/models
+          cp lambo_lp670.glb vk-phase1/shaders-out/models/sedan.glb
       - name: Desktop build and validation test
         working-directory: vk-phase1
         run: |
